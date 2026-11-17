@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AegisSupply.Api/AegisSupply.Api.csproj" />
+    <Project Path="src/AegisSupply.Application/AegisSupply.Application.csproj" />
+    <Project Path="src/AegisSupply.Domain/AegisSupply.Domain.csproj" />
+    <Project Path="src/AegisSupply.Infrastructure/AegisSupply.Infrastructure.csproj" />
+    <Project Path="src/AegisSupply.Worker/AegisSupply.Worker.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,177 @@
+# AegisSupply — Akıllı Tedarik Zinciri ve Kriz Simülasyon Motoru
+
+*(Agentic Supply Chain & Disruption Resolver)*
+
+> **🤖 AI Kodlama Ajanı (Continue / Gemini) İçin Sistem Bağlamı:**
+>
+> Bu doküman hem geliştirici hem de projeyi birlikte inşa edeceğimiz AI kodlama ajanı için **tek doğruluk kaynağıdır (Single Source of Truth)**. Proje **public bir GitHub deposunda** geliştirilecek ve profesyonel portfolyo olarak paylaşılacaktır. Kod üretirken buradaki **güvenlik**, **yüksek verimlilik (high-throughput)** ve **ücretsiz teknoloji yığını** kurallarına kesinlikle uyulmalıdır.
+
+---
+
+## 1. Proje Vizyonu ve Temel Mimari Felsefesi
+
+**AegisSupply**, yüksek hacimli üretim, e-ticaret ve lojistik ağlarında meydana gelen ani stok tükenmeleri, tedarikçi gecikmeleri veya rota kesintileri gibi operasyonel krizleri otonom olarak tespit eden ve çözüm senaryoları üreten **event-driven (olay güdümlü)** bir kurumsal karar destek motorudur.
+
+Sistemin temel mühendislik felsefesi **Deterministic Core + Probabilistic AI** hibrit mimarisine dayanır:
+
+1. **Kesinlikçi Çekirdek (.NET 10 - C#):** Stok düşümü, eşzamanlılık (concurrency) kontrolü, finansal limitler ve veritabanı tutarlılığı **%100 kural tabanlı C# Domain katmanı** tarafından yönetilir. Yapay zekanın stok verisini doğrudan bozmasına veya tutarsız işlem yapmasına izin verilmez.
+2. **Olasılıksal Yapay Zeka (RAG & Multi-Agent):** Kriz anında alternatif tedarikçi seçimi, sözleşme ceza maddelerinin analizi ve maliyet/hız optimizasyon senaryolarının üretimi AI ajanları tarafından gerçekleştirilir. Kararlar **Human-in-the-Loop** (İnsan Onayı) mekanizması ile yönetici onayına sunulur.
+
+---
+
+## 2. Güvenlik ve Gizli Anahtar Yönetimi (Zero-Leak Policy)
+
+Bu proje herkese açık (Public) GitHub deposunda barındırılacağı için **ilk satır koddan itibaren** sıkı güvenlik kuralları uygulanır:
+
+* **Sıfır Hardcoded Secret:** Kod tabanında (`*.cs`), `appsettings.json` dosyasında veya `docker-compose.yml` içerisinde **asla** gerçek API anahtarı (Gemini API Key), veritabanı şifresi veya RabbitMQ parolası bulunmayacaktır.
+* **Geliştirme Ortamı (`dotnet user-secrets` & `.env`):**
+  * Tüm hassas anahtarlar .NET tarafında `dotnet user-secrets` aracılığıyla lokal makinede tutulacaktır.
+  * Docker değişkenleri için `.env` dosyası kullanılacak ve `.env` dosyası `.gitignore` içerisine eklenecektir. Depoya yalnızca yer tutucu değerler içeren `.env.example` ve `appsettings.Development.json.example` dosyaları commit edilecektir.
+* **OWASP & API Güvenliği:**
+  * Tüm dış girdiler `FluentValidation` (veya .NET DataAnnotations) ile doğrulanacaktır.
+  * SQL Injection riskine karşı ham SQL sorgularında yalnızca parametreli sorgular (`FromSqlInterpolated`) kullanılacaktır.
+  * SignalR ve API uç noktaları için sıkı **CORS** politikaları ve **Rate Limiting** uygulanacaktır.
+
+---
+
+## 3. Yüksek Verimlilik ve Dayanıklılık Standartları (High-Throughput & Resilience)
+
+Sistem, saniyede yüzlerce paralel sipariş altında dahi API veya Worker katmanının kilitlenmemesi, bellek sızıntısı (memory leak) yaşanmaması ve maksimum verimle (throughput) çalışması için aşağıdaki mühendislik kurallarına göre inşa edilecektir:
+
+* **Asenkron ve Non-Blocking I/O:** Tüm veritabanı, Redis, RabbitMQ ve HTTP/AI çağrıları uçtan uca `async/await` ve `CancellationToken` ile yazılacaktır. `.Result` veya `.Wait()` gibi thread-blocking çağrılar kesinlikle yasaktır.
+* **EF Core Performans Optimizasyonu:**
+  * Sadece okuma (Read-Only) yapılan tüm Query işlemlerinde `.AsNoTracking()` zorunludur.
+  * Yüksek trafikli stok sorgularında `DbContext` havuzlaması (`AddDbContextPool`) kullanılacaktır.
+  * Paralel stok düşümlerinde satır kilitleme (Pessimistic Lock) darboğazını önlemek için **Optimistic Concurrency (`RowVersion`) + Exponential Backoff Retry** mekanizması uygulanacaktır.
+* **API Yük Koruması (Backpressure & Rate Limiting):**
+  * ASP.NET Core yerleşik **Rate Limiter** (`FixedWindow` / `TokenBucket`) ile aşırı yük altında API'nin çökmesi yerine kontrollü `429 Too Many Requests` yanıtı dönmesi sağlanacaktır.
+  * Uzun süren AI/RAG işlemleri kesinlikle HTTP istek döngüsü (Request Pipeline) içinde yapılmayacak; `Outbox + RabbitMQ` üzerinden arka plan Worker servisine devredilecektir.
+* **Worker Dayanıklılığı (Prefetch & Circuit Breaker):**
+  * RabbitMQ tüketicilerinde (`DisruptionResolverWorker`) `BasicQos` (`prefetchCount`) sınırı tanımlanarak aynı anda Worker belleğine aşırı mesaj yüklenmesi engellenecektir.
+  * Gemini API çağrılarında ücretsiz katman kota sınırlarına (RPM/TPM) takılmamak ve servis kesintilerinde sistemi korumak için `Microsoft.Extensions.Http.Resilience` (**Retry + Circuit Breaker + Timeout**) kullanılacaktır.
+
+---
+
+## 4. Teknoloji Yığını ve Donanım/Maliyet Optimizasyonu
+
+Bu proje **Apple Silicon (M2, 16 GB RAM, kısıtlı SSD alanı)** üzerinde ve **%100 ücretsiz** araçlarla geliştirilmek üzere tasarlanmıştır:
+
+* **Backend & Runtime:** `.NET 10` (C#), ASP.NET Core Web API, `BackgroundService` (Worker)
+* **Mimari & Desenler:** Clean Architecture, Domain-Driven Design (DDD), CQRS (`MediatR`), Outbox Pattern, Optimistic Concurrency, Cache-Aside Pattern
+* **Veritabanı & Mekansal/Vektör Analiz:** `PostgreSQL 17` + `PostGIS` (Coğrafi mesafe/rota analizi) + `pgvector` (Sözleşme maddeleri için semantik vektör araması)
+  * *Altyapı Notu:* Mevcut **Docker Desktop** üzerinde hem PostGIS hem pgvector eklentilerini ve Apple Silicon (`arm64`) desteğini sağlayan tek bir PostgreSQL 17 imajı (`ruxwez/postgres:17-v1`) kullanılacaktır. Başlangıçta belirtilen `imresamu/postgis-pgvector` imajı Docker Hub'dan erişilebilir olmadığından bu doğrulanmış alternatif seçilmiştir.
+* **ORM & Veri Erişimi:** Entity Framework Core (`NetTopologySuite`, `Pgvector.EntityFrameworkCore`, `SaveChangesInterceptor`)
+* **Mesajlaşma & Önbellekleme:** `RabbitMQ` (Asenkron olay akışı), `Redis` / `Valkey` (Distributed Lock ve sık sorgulanan stok önbelleği)
+* **AI Orkestrasyonu & LLM (Sıfır Disk / Sıfır Maliyet):**
+  * **Kütüphane:** `Microsoft.Extensions.AI`
+  * **Sağlayıcı:** **Google AI Studio (Gemini API - Free Tier)**. Bilgisayarda SSD ve RAM tasarrufu sağlamak amacıyla lokal Ollama yerine doğrudan bulut tabanlı ücretsiz Gemini modelleri kullanılacaktır:
+    * *Chat / Structured JSON Üretimi:* `gemini-2.5-flash`
+    * *Vektör Gömme (Embedding):* `text-embedding-004` (768 boyutlu vektör)
+* **PDF Ayrıştırma (RAG için):** `PdfPig` (`UglyToad.PdfPig` - Açık kaynak, ücretsiz)
+* **Gerçek Zamanlı İletişim & Dayanıklılık:** `SignalR` (Canlı kriz bildirimleri), `Microsoft.Extensions.Http.Resilience` (Polly)
+* **Test & Yük Simülasyonu:** `xUnit`, `Testcontainers`, `NBomber`
+
+---
+
+## 5. Klasör ve Çözüm Yapısı (Clean Architecture)
+
+```text
+AegisSupply/
+├── .gitignore                      # .env, bin/, obj/, .vs/, user-secrets hariç tutma kuralları
+├── .env.example                    # Örnek ortam değişkenleri şablonu (Şifresiz)
+├── docker-compose.yml              # PostgreSQL (PostGIS+pgvector), RabbitMQ, Redis
+├── AegisSupply.slnx                # .NET 10 Solution Dosyası
+├── docs/                           # Mimari diyagramlar ve Performans/Benchmark raporları
+└── src/
+    ├── AegisSupply.Domain/         # Entity'ler, Value Object'ler, Domain Events, Repository Arayüzleri
+    ├── AegisSupply.Application/    # CQRS Command/Query, Validator'lar, AI Ajan Arayüzleri, İş Kuralları
+    ├── AegisSupply.Infrastructure/ # EF Core DbContextPool, PostGIS/pgvector sorguları, Outbox, RabbitMQ, Gemini Client
+    ├── AegisSupply.Api/            # REST Controller'lar, Rate Limiter, SignalR Hub, Exception Handler
+    └── AegisSupply.Worker/         # OutboxPublisherWorker, DisruptionResolverWorker (BackgroundService)
+```
+
+### Yerel geliştirme ortamını başlatma
+
+Makinede `.NET 10 SDK` kurulu olmalıdır. Depodaki `global.json`, kurulu en güncel .NET 10 SDK özellik bandını seçer. `.env.example` dosyasını `.env` olarak kopyalayın, yer tutucu parolaları yerel değerlerle değiştirin ve altyapıyı başlatın. `5433` portu doluysa `.env` içindeki `POSTGRES_PORT` değerini boş bir porta (ör. `5436`) alın ve aşağıdaki bağlantı dizesindeki portu da eşleştirin:
+
+```bash
+cp .env.example .env
+docker compose up -d
+dotnet user-secrets set --project src/AegisSupply.Api "ConnectionStrings:AegisSupply" "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet run --project src/AegisSupply.Api
+```
+
+API, Development ortamında veritabanı şemasını oluşturur ve başlangıç verilerini (8 depo, 50 ürün, 12 tedarikçi ve depo/ürün stokları) ekler. OpenAPI belgesi `http://localhost:5018/openapi/v1.json` adresinde sunulur. İlk yerel kurulum için `EnsureCreated` kullanılır; üretim dağıtımından önce EF Core migration akışına geçilmelidir.
+
+---
+
+## 6. Çekirdek Veritabanı Şeması
+
+* **`Warehouses`:** `Id`, `Name`, `Location` (`Point` - SRID 4326), `Capacity`
+* **`Products`:** `Id`, `SKU`, `Name`, `UnitPrice`, `CriticalStockLevel`
+* **`WarehouseStocks`:** `Id`, `WarehouseId`, `ProductId`, `Quantity`, `RowVersion` (Optimistic Concurrency Token)
+* **`Suppliers`:** `Id`, `Name`, `Location` (`Point` - SRID 4326), `ReliabilityScore`, `LeadTimeDays`
+* **`SupplierContractChunks`:** `Id`, `SupplierId`, `ClauseText`, `Embedding` (`Vector(768)`)
+* **`DisruptionEvents`:** `Id`, `WarehouseId`, `ProductId`, `DisruptionType`, `Status` (`Detected`, `ProposalsReady`, `Resolved`), `CreatedAt`
+* **`ResolutionProposals`:** `Id`, `DisruptionEventId`, `StrategyType` (`Fastest`, `Cheapest`, `Balanced`), `EstimatedCost`, `EstimatedHours`, `Reasoning`, `IsApproved`
+* **`OutboxMessages` & `AuditLogs`:** Güvenilir mesaj iletimi ve `SaveChangesInterceptor` ile otomatik tutulan denetim kayıtları.
+
+---
+
+## 7. Uçtan Uca Sistem Akışı (System Workflow)
+
+1. **Yüksek Eşzamanlılıklı Sipariş (`POST /api/orders`):**
+   * Sisteme paralel siparişler gelir. Rate Limiter ve Input Validation katmanından geçen istekler, EF Core Optimistic Concurrency (`RowVersion`) ile işlenir; aynı ürünün negatif stoğa düşmesi engellenir.
+2. **Kriz Tespiti & Outbox Pattern:**
+   * Bir depodaki ürün stoğu `CriticalStockLevel` altına düştüğünde Domain katmanı `SupplyDisruptionDetectedEvent` fırlatır.
+   * `SaveChangesInterceptor`, bu olayı aynı veritabanı transaction'ı içinde `OutboxMessages` tablosuna yazar.
+3. **Olay İletimi (RabbitMQ):**
+   * `OutboxPublisherWorker`, işlenmemiş kayıtları toplu (batch) olarak okur ve RabbitMQ kuyruğuna yayınlar.
+4. **Mekansal Analiz (PostGIS) & Sözleşme Denetimi (RAG / pgvector):**
+   * `DisruptionResolverWorker` kontrollü eşzamanlılıkla (QoS prefetch) mesajı tüketir.
+   * **PostGIS:** Kriz yaşanan depoya en yakın alternatif depoları ve tedarikçileri `ST_Distance` ile bulur.
+   * **RAG (pgvector):** Aday tedarikçilerin sözleşme maddelerinde semantik arama yaparak acil teslimat ek ücreti ve gecikme cezası kurallarını getirir.
+5. **AI Senaryo Üretimi (`Microsoft.Extensions.AI` + Gemini):**
+   * Toplanan stok, mesafe ve sözleşme verileri Resilience (Retry + Circuit Breaker) korumalı Gemini API istemcisine gönderilir. Ajan, **Structured Output (JSON)** formatında 3 kurtarma planı üretir:
+     * **Senaryo A (En Hızlı):** Minimum gecikme, yüksek maliyet.
+     * **Senaryo B (En Ekonomik):** Düşük maliyet, orta gecikme.
+     * **Senaryo C (Hibrit):** İhtiyacın %30'u yakın depodan, %70'i ekonomik tedarikçiden.
+6. **Canlı Bildirim ve İnsan Onayı (`SignalR`):**
+   * Senaryolar kaydedilir ve `SignalR` ile yönetici ekranına bildirilir. Yönetici `POST /api/disruptions/{id}/approve` ile seçtiği senaryoyu onaylar.
+
+---
+
+## 8. Adım Adım Geliştirme Yol Haritası
+
+Kodlama ajanına (Continue) her adımda yalnızca ilgili fazın görevini vererek ilerleyin:
+
+### Faz 1: Güvenli Altyapı, Docker ve Yüksek Eşzamanlılıklı Veri Tutarlılığı
+* [x] **Adım 1.1:** `.gitignore`, `.env.example`, `.NET 10` Clean Architecture çözümünü (`Domain`, `Application`, `Infrastructure`, `Api`, `Worker`) ve proje referanslarını oluştur.
+* [x] **Adım 1.2:** Şifreleri `.env` dosyasından okuyan `docker-compose.yml` dosyasını oluştur (`PostgreSQL` + `PostGIS` + `pgvector`, `RabbitMQ`, `Redis`). *Not: Mevcut Postgres konteyneri varsa port çakışmasını önlemek için `5433:5432` portunu kullan.*
+* [x] **Adım 1.3:** `Domain` entity'lerini, `NetTopologySuite` (`Point`) ve `Pgvector` tiplerini, `AddDbContextPool` yapılandırmasını ve başlangıç **Seed Data** (8 depo, 50 ürün, 12 tedarikçi) servisini yaz.
+* [x] **Adım 1.4:** Global Exception Handler, saniyede 100 token kapasiteli Token Bucket Rate Limiter, DataAnnotations ve `RowVersion` + jitter'lı exponential backoff retry policy ile yüksek eşzamanlılıklı sipariş oluşturma (`POST /api/orders`) akışını kodla.
+
+### Faz 2: Event-Driven Mimari, Outbox ve PostGIS Sorguları
+* [ ] **Adım 2.1:** Stok kritik seviyenin altına düştüğünde `SupplyDisruptionDetectedEvent` üreten Domain mantığını ve olayı `OutboxMessages` tablosuna kaydeden EF Core `SaveChangesInterceptor` sınıfını yaz (`AuditLog` kaydı dahil).
+* [ ] **Adım 2.2:** `OutboxMessages` tablosunu toplu (batch) okuyup `RabbitMQ`'ya ileten yüksek verimli arka plan servisini (`OutboxPublisherWorker`) kodla.
+* [ ] **Adım 2.3:** RabbitMQ'dan `BasicQos` korumasıyla kriz olayını dinleyen `DisruptionResolverWorker` servisini ve `PostGIS` (`ST_Distance` + `.AsNoTracking()`) kullanarak en yakın tedarikçi/depo adaylarını hesaplayan mekansal analiz servisini yaz.
+
+### Faz 3: Ücretsiz RAG (Gemini + pgvector) ve Multi-Agent Karar Motoru
+* [ ] **Adım 3.1:** `Microsoft.Extensions.AI` ve `Microsoft.Extensions.Http.Resilience` (Retry + Circuit Breaker) kullanarak **Google AI Studio (Gemini API)** bağlantısını (`IChatClient` ve `IEmbeddingGenerator`) yapılandır. API anahtarını yalnızca `dotnet user-secrets` üzerinden oku.
+* [ ] **Adım 3.2:** Sentetik tedarikçi sözleşmelerini (`PdfPig` ile PDF veya düz metin) parçalayıp Gemini Embedding modeli ile vektöre çeviren ve `SupplierContractChunks` tablosuna kaydeden RAG ingestion servisini yaz.
+* [ ] **Adım 3.3:** PostGIS mesafe sonuçları ile `pgvector` kosinüs benzerliği (Cosine Distance) sonuçlarını birleştirip Gemini'den 3 farklı senaryoyu (A, B, C) kesin JSON şemasında üreten AI servisini yaz.
+
+### Faz 4: Canlı Bildirim (SignalR), Onay Akışı ve Performans/Yük Simülasyonu
+* [ ] **Adım 4.1:** Üretilen senaryoları anlık yayınlayan `DisruptionHub` (SignalR) yapısını ve yönetici onay endpoint'ini (`POST /api/disruptions/{id}/approve`) oluştur.
+* [ ] **Adım 4.2:** Kriz anını ve AI önerilerini canlı izlemek için tek dosyalık hafif bir test arayüzü (`wwwroot/index.html`) ekle.
+* [ ] **Adım 4.3:** `NBomber` ile sisteme saniyede 100+ paralel sipariş göndererek API dayanıklılığını ve uçtan uca kriz çözüm süresini ölç; sonuçları `docs/PERFORMANCE_BENCHMARK.md` dosyasına kaydet.
+
+---
+
+## 9. AI Kodlama Ajanı (Continue) İçin Çalışma Kuralları
+
+1. **Tek Seferde Tek Adım:** Kod üretirken tüm projeyi tek seferde yazmaya çalışma; yukarıdaki yol haritasındaki sırayı takip et (Örn: *"Adım 1.1 ve 1.2'yi uygula"*).
+2. **Sıfır Secret İhlali:** Hiçbir dosyaya gerçek şifre, token veya API anahtarı yazma. Bağlantı dizeleri ve anahtarlar için her zaman `Environment Variables`, `.env` veya `dotnet user-secrets` mekanizmalarını kurgula.
+3. **Yüksek Performans Kodlama Standardı:** Tüm I/O işlemlerinde `async/await` + `CancellationToken` kullan; okuma sorgularında `.AsNoTracking()` ekle; ağır işleri HTTP isteği içinde bekletmek yerine kuyruğa (`Outbox/RabbitMQ`) devret.
+4. **Disk ve Bellek Dostu Yaklaşım:** Gereksiz ağır NuGet paketleri ekleme. AI işlemleri için lokal model indirme; her zaman `UserSecrets` üzerinden okunan Gemini API anahtarını kullan.
+5. **Kesinlikçi Çekirdek Kuralı:** Finansal hesaplamalar ve stok güncellemeleri her zaman C# Domain katmanında ve veritabanı transaction'ı içinde yapılmalıdır; LLM çıktıları doğrudan veritabanı stoklarına uygulanmaz, önce `ResolutionProposals` tablosuna kaydedilir.

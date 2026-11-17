@@ -1,0 +1,26 @@
+@AegisSupply.Api_HostAddress = http://localhost:5018
+
+### Create order from seeded inventory
+POST {{AegisSupply.Api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "warehouseId": "00000000-0000-0000-0000-000000000001",
+  "lines": [
+    {
+      "productId": "00000000-0000-0000-0000-000000001001",
+      "quantity": 2
+    }
+  ]
+}
+
+###
+
+### Request validation error
+POST {{AegisSupply.Api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "warehouseId": "00000000-0000-0000-0000-000000000001",
+  "lines": []
+}

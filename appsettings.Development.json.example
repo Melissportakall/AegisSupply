@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "AegisSupply": "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=replace-with-a-local-password"
+  }
+}

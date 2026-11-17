@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "dgSpecHash": "svhzVD/ME2s=",
+  "success": true,
+  "projectFilePath": "/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Domain/AegisSupply.Domain.csproj",
+  "expectedPackageFiles": [
+    "/Users/melisportakal/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/8.0.0/microsoft.extensions.dependencyinjection.abstractions.8.0.0.nupkg.sha512",
+    "/Users/melisportakal/.nuget/packages/microsoft.extensions.logging.abstractions/8.0.0/microsoft.extensions.logging.abstractions.8.0.0.nupkg.sha512",
+    "/Users/melisportakal/.nuget/packages/nettopologysuite/2.6.0/nettopologysuite.2.6.0.nupkg.sha512",
+    "/Users/melisportakal/.nuget/packages/npgsql/8.0.5/npgsql.8.0.5.nupkg.sha512",
+    "/Users/melisportakal/.nuget/packages/pgvector/0.3.2/pgvector.0.3.2.nupkg.sha512"
+  ],
+  "logs": []
+}

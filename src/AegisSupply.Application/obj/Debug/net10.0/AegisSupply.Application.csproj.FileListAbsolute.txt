@@ -1,0 +1,15 @@
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/bin/Debug/net10.0/AegisSupply.Application.deps.json
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/bin/Debug/net10.0/AegisSupply.Application.dll
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/bin/Debug/net10.0/AegisSupply.Application.pdb
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/bin/Debug/net10.0/AegisSupply.Domain.dll
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/bin/Debug/net10.0/AegisSupply.Domain.pdb
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.csproj.AssemblyReference.cache
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.GeneratedMSBuildEditorConfig.editorconfig
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.AssemblyInfoInputs.cache
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.AssemblyInfo.cs
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.csproj.CoreCompileInputs.cache
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSup.89E7C240.Up2Date
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.dll
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/refint/AegisSupply.Application.dll
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/AegisSupply.Application.pdb
+/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Application/obj/Debug/net10.0/ref/AegisSupply.Application.dll

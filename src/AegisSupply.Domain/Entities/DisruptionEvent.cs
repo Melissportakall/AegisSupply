@@ -13,7 +13,12 @@ public sealed class DisruptionEvent
     {
     }
 
-    public DisruptionEvent(Guid id, Guid warehouseId, Guid productId, string disruptionType)
+    public DisruptionEvent(
+        Guid id,
+        Guid warehouseId,
+        Guid productId,
+        string disruptionType,
+        DateTimeOffset? createdAt = null)
     {
         if (string.IsNullOrWhiteSpace(disruptionType))
             throw new ArgumentException("Disruption type is required.", nameof(disruptionType));
@@ -23,7 +28,7 @@ public sealed class DisruptionEvent
         ProductId = productId;
         DisruptionType = disruptionType;
         Status = DisruptionStatus.Detected;
-        CreatedAt = DateTimeOffset.UtcNow;
+        CreatedAt = createdAt ?? DateTimeOffset.UtcNow;
     }
 
     public Guid Id { get; private set; }
@@ -32,4 +37,12 @@ public sealed class DisruptionEvent
     public string DisruptionType { get; private set; } = string.Empty;
     public DisruptionStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+
+    public void MarkProposalsReady()
+    {
+        if (Status == DisruptionStatus.Resolved)
+            throw new InvalidOperationException("A resolved disruption cannot receive new proposals.");
+
+        Status = DisruptionStatus.ProposalsReady;
+    }
 }

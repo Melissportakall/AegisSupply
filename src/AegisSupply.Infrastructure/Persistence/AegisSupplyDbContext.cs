@@ -15,6 +15,8 @@ public sealed class AegisSupplyDbContext(DbContextOptions<AegisSupplyDbContext> 
     public DbSet<ResolutionProposal> ResolutionProposals => Set<ResolutionProposal>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,7 +28,7 @@ public sealed class AegisSupplyDbContext(DbContextOptions<AegisSupplyDbContext> 
             entity.ToTable("Warehouses");
             entity.HasKey(warehouse => warehouse.Id);
             entity.Property(warehouse => warehouse.Name).HasMaxLength(200).IsRequired();
-            entity.Property(warehouse => warehouse.Location).HasColumnType("geometry (point, 4326)");
+            entity.Property(warehouse => warehouse.Location).HasColumnType("geography (point, 4326)");
             entity.HasIndex(warehouse => warehouse.Location).HasMethod("gist");
         });
 
@@ -61,7 +63,7 @@ public sealed class AegisSupplyDbContext(DbContextOptions<AegisSupplyDbContext> 
             entity.ToTable("Suppliers");
             entity.HasKey(supplier => supplier.Id);
             entity.Property(supplier => supplier.Name).HasMaxLength(200).IsRequired();
-            entity.Property(supplier => supplier.Location).HasColumnType("geometry (point, 4326)");
+            entity.Property(supplier => supplier.Location).HasColumnType("geography (point, 4326)");
             entity.HasIndex(supplier => supplier.Location).HasMethod("gist");
             entity.Property(supplier => supplier.ReliabilityScore).HasPrecision(4, 3);
         });
@@ -126,6 +128,32 @@ public sealed class AegisSupplyDbContext(DbContextOptions<AegisSupplyDbContext> 
                 .WithMany()
                 .HasForeignKey(line => line.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<OutboxMessage>(entity =>
+        {
+            entity.ToTable("OutboxMessages");
+            entity.HasKey(message => message.Id);
+            entity.Property(message => message.Type).HasMaxLength(512).IsRequired();
+            entity.Property(message => message.Payload).HasColumnType("jsonb").IsRequired();
+            entity.Property(message => message.OccurredAt).HasColumnType("timestamp with time zone");
+            entity.Property(message => message.ProcessedAt).HasColumnType("timestamp with time zone");
+            entity.Property(message => message.LockedUntil).HasColumnType("timestamp with time zone");
+            entity.Property(message => message.LastError).HasMaxLength(4000);
+            entity.HasIndex(message => new { message.ProcessedAt, message.LockedUntil, message.OccurredAt })
+                .HasFilter("\"ProcessedAt\" IS NULL");
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.ToTable("AuditLogs");
+            entity.HasKey(log => log.Id);
+            entity.Property(log => log.EntityName).HasMaxLength(256).IsRequired();
+            entity.Property(log => log.EntityId).HasMaxLength(256).IsRequired();
+            entity.Property(log => log.Action).HasMaxLength(16).IsRequired();
+            entity.Property(log => log.Changes).HasColumnType("jsonb").IsRequired();
+            entity.Property(log => log.OccurredAt).HasColumnType("timestamp with time zone");
+            entity.HasIndex(log => new { log.EntityName, log.EntityId, log.OccurredAt });
         });
     }
 }

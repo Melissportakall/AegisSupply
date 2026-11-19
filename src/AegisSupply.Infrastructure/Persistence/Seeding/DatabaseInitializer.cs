@@ -31,7 +31,8 @@ public sealed class DatabaseInitializer(
                 SeedId(10_000 + warehouseIndex * products.Count + productIndex + 1),
                 warehouse.Id,
                 product.Id,
-                100)));
+                100,
+                product)));
         dbContext.WarehouseStocks.AddRange(stocks);
 
         await dbContext.SaveChangesAsync(cancellationToken);

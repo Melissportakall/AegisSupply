@@ -262,6 +262,7 @@
       "outputPath": "/Users/melisportakal/Desktop/aegissupply/src/AegisSupply.Domain/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
+        "/Users/melisportakal/Desktop/aegissupply/NuGet.Config",
         "/Users/melisportakal/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [

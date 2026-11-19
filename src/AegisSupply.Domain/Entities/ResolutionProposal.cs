@@ -21,9 +21,9 @@ public sealed class ResolutionProposal
         decimal estimatedHours,
         string reasoning)
     {
-        if (estimatedCost < 0)
+        if (estimatedCost is < 0 or > 9_999_999_999_999_999.99m)
             throw new ArgumentOutOfRangeException(nameof(estimatedCost));
-        if (estimatedHours < 0)
+        if (estimatedHours is < 0 or > 99_999_999.99m)
             throw new ArgumentOutOfRangeException(nameof(estimatedHours));
         if (string.IsNullOrWhiteSpace(reasoning))
             throw new ArgumentException("Proposal reasoning is required.", nameof(reasoning));

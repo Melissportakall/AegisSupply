@@ -11,7 +11,7 @@ var connectionString = builder.Configuration.GetConnectionString("AegisSupply")
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddAegisSupplyInfrastructure(connectionString);
+builder.Services.AddAegisSupplyInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddRateLimiter(options =>

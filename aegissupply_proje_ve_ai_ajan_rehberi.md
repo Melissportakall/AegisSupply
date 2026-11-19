@@ -65,9 +65,10 @@ Bu proje **Apple Silicon (M2, 16 GB RAM, kısıtlı SSD alanı)** üzerinde ve *
 * **AI Orkestrasyonu & LLM (Sıfır Disk / Sıfır Maliyet):**
   * **Kütüphane:** `Microsoft.Extensions.AI`
   * **Sağlayıcı:** **Google AI Studio (Gemini API - Free Tier)**. Bilgisayarda SSD ve RAM tasarrufu sağlamak amacıyla lokal Ollama yerine doğrudan bulut tabanlı ücretsiz Gemini modelleri kullanılacaktır:
-    * *Chat / Structured JSON Üretimi:* `gemini-2.5-flash`
-    * *Vektör Gömme (Embedding):* `text-embedding-004` (768 boyutlu vektör)
-* **PDF Ayrıştırma (RAG için):** `PdfPig` (`UglyToad.PdfPig` - Açık kaynak, ücretsiz)
+    * *Chat / Structured JSON Üretimi:* `gemini-3.8-flash`
+    * *Vektör Gömme (Embedding):* `gemini-embedding-001` (768 boyutlu vektör)
+  * Ücretsiz katman erişimi ve kota sınırları Google tarafından değiştirilebilir; anahtar uygulama ayarlarına veya kaynak koduna yazılmaz.
+* **PDF Ayrıştırma (RAG için):** `PdfPig` NuGet paketi (`UglyToad.PdfPig` namespace'i)
 * **Gerçek Zamanlı İletişim & Dayanıklılık:** `SignalR` (Canlı kriz bildirimleri), `Microsoft.Extensions.Http.Resilience` (Polly)
 * **Test & Yük Simülasyonu:** `xUnit`, `Testcontainers`, `NBomber`
 
@@ -82,6 +83,9 @@ AegisSupply/
 ├── docker-compose.yml              # PostgreSQL (PostGIS+pgvector), RabbitMQ, Redis
 ├── AegisSupply.slnx                # .NET 10 Solution Dosyası
 ├── docs/                           # Mimari diyagramlar ve Performans/Benchmark raporları
+├── tests/
+│   ├── AegisSupply.Domain.Tests/   # Domain iş kuralları için xUnit testleri
+│   └── AegisSupply.Infrastructure.Tests/ # Sözleşme ingestion altyapısı testleri
 └── src/
     ├── AegisSupply.Domain/         # Entity'ler, Value Object'ler, Domain Events, Repository Arayüzleri
     ├── AegisSupply.Application/    # CQRS Command/Query, Validator'lar, AI Ajan Arayüzleri, İş Kuralları
@@ -98,10 +102,29 @@ Makinede `.NET 10 SDK` kurulu olmalıdır. Depodaki `global.json`, kurulu en gü
 cp .env.example .env
 docker compose up -d
 dotnet user-secrets set --project src/AegisSupply.Api "ConnectionStrings:AegisSupply" "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet user-secrets set --project src/AegisSupply.Api "Gemini:ApiKey" "YOUR_GEMINI_API_KEY"
 dotnet run --project src/AegisSupply.Api
 ```
 
-API, Development ortamında veritabanı şemasını oluşturur ve başlangıç verilerini (8 depo, 50 ürün, 12 tedarikçi ve depo/ürün stokları) ekler. OpenAPI belgesi `http://localhost:5018/openapi/v1.json` adresinde sunulur. İlk yerel kurulum için `EnsureCreated` kullanılır; üretim dağıtımından önce EF Core migration akışına geçilmelidir.
+API, Development ortamında veritabanı şemasını oluşturur ve başlangıç verilerini (8 depo, 50 ürün, 12 tedarikçi ve depo/ürün stokları) ekler. OpenAPI belgesi `http://localhost:5018/openapi/v1.json` adresinde sunulur. Worker için veritabanı ve RabbitMQ ayarlarını `dotnet user-secrets` ile ekleyip Worker'ı ayrı terminalde çalıştırın:
+
+```bash
+dotnet user-secrets set --project src/AegisSupply.Worker "ConnectionStrings:AegisSupply" "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:HostName" "localhost"
+dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:Port" "5672"
+dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:UserName" "YOUR_LOCAL_RABBITMQ_USER"
+dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:Password" "YOUR_LOCAL_RABBITMQ_PASSWORD"
+dotnet user-secrets set --project src/AegisSupply.Worker "Gemini:ApiKey" "YOUR_GEMINI_API_KEY"
+dotnet run --project src/AegisSupply.Worker
+```
+
+API ve Worker farklı `UserSecretsId` kullandığından Gemini anahtarını her iki projeye de ekleyin. Worker, anahtar yapılandırılmadan başlatılmaz; Gemini HTTP istekleri Retry, Circuit Breaker ve timeout içeren `Microsoft.Extensions.Http.Resilience` hattından geçer. Sözleşme ingestion yalnızca `.txt` ve metin içeren `.pdf` dosyalarını kabul eder; dosya boyutu 15 MB, çıkarılan metin 1.000.000 karakterle sınırlıdır.
+
+Sözleşme metinleri embedding ve öneri üretimi için Google Gemini API'ye gönderilir. Gerçek sözleşmeleri yüklemeden önce kuruluşunuzun veri paylaşım politikalarını ve Google AI Studio koşullarını doğrulayın.
+
+`.env` içindeki `POSTGRES_PORT` veya RabbitMQ portlarını değiştirdiyseniz user-secrets bağlantı ayarlarını da eşleştirin. `EnsureCreated` mevcut şemayı güncellemez; Faz 1'den kalma veritabanı kullanılıyorsa yeni bir yerel geliştirme veritabanı kullanın veya veriyi yedekleyip kontrollü biçimde yenileyin. Kalıcı Docker volume'ünü yedek almadan silmeyin. Üretim dağıtımından önce EF Core migration akışına geçilmelidir.
+
+Stok kritik eşiğin altına indiğinde Domain event, stok/sipariş değişiklikleriyle aynı `SaveChanges` transaction'ında `DisruptionEvents`, `OutboxMessages` ve `AuditLogs` kayıtlarına dönüştürülür. `OutboxPublisherWorker`, PostgreSQL'de `FOR UPDATE SKIP LOCKED` ile 50'lik batch'ler talep eder ve RabbitMQ publisher confirms ile mesajları yollar. Teslimat at-least-once olduğundan consumer tekrar teslimlere dayanıklı tutulur; başarısız tüketimler quorum kuyruğunun teslim sınırından sonra `disruption.dead` kuyruğuna yönlendirilir. `DisruptionResolverWorker`, `BasicQos` prefetch sınırıyla olayları tüketir ve PostGIS geography `ST_Distance` üzerinden metre cinsinden en yakın stoklu depo/tedarikçi adaylarını hesaplar.
 
 ---
 
@@ -130,12 +153,13 @@ API, Development ortamında veritabanı şemasını oluşturur ve başlangıç v
 4. **Mekansal Analiz (PostGIS) & Sözleşme Denetimi (RAG / pgvector):**
    * `DisruptionResolverWorker` kontrollü eşzamanlılıkla (QoS prefetch) mesajı tüketir.
    * **PostGIS:** Kriz yaşanan depoya en yakın alternatif depoları ve tedarikçileri `ST_Distance` ile bulur.
-   * **RAG (pgvector):** Aday tedarikçilerin sözleşme maddelerinde semantik arama yaparak acil teslimat ek ücreti ve gecikme cezası kurallarını getirir.
+   * **RAG (pgvector):** Aday tedarikçilerin sözleşme maddelerinde kosinüs uzaklığıyla semantik arama yaparak acil teslimat ek ücreti ve gecikme cezası kurallarını getirir.
 5. **AI Senaryo Üretimi (`Microsoft.Extensions.AI` + Gemini):**
    * Toplanan stok, mesafe ve sözleşme verileri Resilience (Retry + Circuit Breaker) korumalı Gemini API istemcisine gönderilir. Ajan, **Structured Output (JSON)** formatında 3 kurtarma planı üretir:
-     * **Senaryo A (En Hızlı):** Minimum gecikme, yüksek maliyet.
-     * **Senaryo B (En Ekonomik):** Düşük maliyet, orta gecikme.
-     * **Senaryo C (Hibrit):** İhtiyacın %30'u yakın depodan, %70'i ekonomik tedarikçiden.
+     * **Fastest:** Yayınlanmış teslim süresi ve mesafeyi önceler.
+     * **Cheapest:** Mevcut ürün birim fiyatı ve sözleşmede bulunan ücret koşullarını dikkate alır.
+     * **Balanced:** Teslim süresi, mesafe, tedarikçi güvenilirliği ve sözleşme koşullarını dengeler.
+   * Maliyet tahmini C# Domain katmanında eksik stok miktarı × ürün birim fiyatı olarak hesaplanır; AI tahmini doğrudan stok veya finansal kayda uygulanmaz. Tedarikçi/taşıma ek ücretleri bu temel tahmine dahil değildir.
 6. **Canlı Bildirim ve İnsan Onayı (`SignalR`):**
    * Senaryolar kaydedilir ve `SignalR` ile yönetici ekranına bildirilir. Yönetici `POST /api/disruptions/{id}/approve` ile seçtiği senaryoyu onaylar.
 
@@ -152,14 +176,14 @@ Kodlama ajanına (Continue) her adımda yalnızca ilgili fazın görevini verere
 * [x] **Adım 1.4:** Global Exception Handler, saniyede 100 token kapasiteli Token Bucket Rate Limiter, DataAnnotations ve `RowVersion` + jitter'lı exponential backoff retry policy ile yüksek eşzamanlılıklı sipariş oluşturma (`POST /api/orders`) akışını kodla.
 
 ### Faz 2: Event-Driven Mimari, Outbox ve PostGIS Sorguları
-* [ ] **Adım 2.1:** Stok kritik seviyenin altına düştüğünde `SupplyDisruptionDetectedEvent` üreten Domain mantığını ve olayı `OutboxMessages` tablosuna kaydeden EF Core `SaveChangesInterceptor` sınıfını yaz (`AuditLog` kaydı dahil).
-* [ ] **Adım 2.2:** `OutboxMessages` tablosunu toplu (batch) okuyup `RabbitMQ`'ya ileten yüksek verimli arka plan servisini (`OutboxPublisherWorker`) kodla.
-* [ ] **Adım 2.3:** RabbitMQ'dan `BasicQos` korumasıyla kriz olayını dinleyen `DisruptionResolverWorker` servisini ve `PostGIS` (`ST_Distance` + `.AsNoTracking()`) kullanarak en yakın tedarikçi/depo adaylarını hesaplayan mekansal analiz servisini yaz.
+* [x] **Adım 2.1:** Stok kritik seviyenin altına düştüğünde `SupplyDisruptionDetectedEvent` üreten Domain mantığını ve olayı `OutboxMessages` tablosuna kaydeden EF Core `SaveChangesInterceptor` sınıfını yaz (`AuditLog` kaydı dahil).
+* [x] **Adım 2.2:** `OutboxMessages` tablosunu toplu (batch) okuyup `RabbitMQ`'ya ileten yüksek verimli arka plan servisini (`OutboxPublisherWorker`) kodla.
+* [x] **Adım 2.3:** RabbitMQ'dan `BasicQos` korumasıyla kriz olayını dinleyen `DisruptionResolverWorker` servisini ve `PostGIS` (`ST_Distance` + `.AsNoTracking()`) kullanarak en yakın tedarikçi/depo adaylarını hesaplayan mekansal analiz servisini yaz.
 
 ### Faz 3: Ücretsiz RAG (Gemini + pgvector) ve Multi-Agent Karar Motoru
-* [ ] **Adım 3.1:** `Microsoft.Extensions.AI` ve `Microsoft.Extensions.Http.Resilience` (Retry + Circuit Breaker) kullanarak **Google AI Studio (Gemini API)** bağlantısını (`IChatClient` ve `IEmbeddingGenerator`) yapılandır. API anahtarını yalnızca `dotnet user-secrets` üzerinden oku.
-* [ ] **Adım 3.2:** Sentetik tedarikçi sözleşmelerini (`PdfPig` ile PDF veya düz metin) parçalayıp Gemini Embedding modeli ile vektöre çeviren ve `SupplierContractChunks` tablosuna kaydeden RAG ingestion servisini yaz.
-* [ ] **Adım 3.3:** PostGIS mesafe sonuçları ile `pgvector` kosinüs benzerliği (Cosine Distance) sonuçlarını birleştirip Gemini'den 3 farklı senaryoyu (A, B, C) kesin JSON şemasında üreten AI servisini yaz.
+* [x] **Adım 3.1:** `Microsoft.Extensions.AI` ve `Microsoft.Extensions.Http.Resilience` (Retry + Circuit Breaker) kullanarak **Google AI Studio (Gemini API)** bağlantısını (`IChatClient` ve `IEmbeddingGenerator`) yapılandır. API anahtarını yalnızca `dotnet user-secrets` üzerinden oku.
+* [x] **Adım 3.2:** Tedarikçi sözleşmelerini (`PdfPig` ile PDF veya düz metin) parçalayıp Gemini Embedding modeli ile vektöre çeviren ve `SupplierContractChunks` tablosuna kaydeden RAG ingestion servisini yaz.
+* [x] **Adım 3.3:** PostGIS mesafe sonuçları ile `pgvector` kosinüs benzerliği (Cosine Distance) sonuçlarını birleştirip Gemini'den Fastest, Cheapest ve Balanced senaryolarını kesin JSON şemasında üreten; doğrulanan sonuçları `ResolutionProposals` tablosuna ve durum geçişini veritabanı transaction'ına kaydeden AI servisini yaz.
 
 ### Faz 4: Canlı Bildirim (SignalR), Onay Akışı ve Performans/Yük Simülasyonu
 * [ ] **Adım 4.1:** Üretilen senaryoları anlık yayınlayan `DisruptionHub` (SignalR) yapısını ve yönetici onay endpoint'ini (`POST /api/disruptions/{id}/approve`) oluştur.

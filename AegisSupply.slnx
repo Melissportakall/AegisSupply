@@ -6,4 +6,8 @@
     <Project Path="src/AegisSupply.Infrastructure/AegisSupply.Infrastructure.csproj" />
     <Project Path="src/AegisSupply.Worker/AegisSupply.Worker.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AegisSupply.Domain.Tests/AegisSupply.Domain.Tests.csproj" />
+    <Project Path="tests/AegisSupply.Infrastructure.Tests/AegisSupply.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>

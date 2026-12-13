@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AegisSupply · Synthetic Agent Run</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0a111d;
+      color: #e6edf7;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #9aa9bd;
+      --line: #233148;
+      --panel: #111c2c;
+      --cyan: #66e0d1;
+      --amber: #f3c878;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at top, #17253a 0, #0a111d 52rem); }
+    main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 46px 0 72px; }
+    .eyebrow { color: var(--cyan); font-size: 12px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font-size: clamp(30px, 5vw, 48px); letter-spacing: -.04em; }
+    h2 { margin: 0 0 18px; font-size: 19px; }
+    p { color: var(--muted); line-height: 1.6; }
+    .intro { max-width: 720px; margin: 0; }
+    .badge { display: inline-flex; gap: 8px; align-items: center; margin: 22px 0 0; padding: 8px 11px; border: 1px solid #66532e; border-radius: 999px; background: #302719; color: var(--amber); font-size: 12px; font-weight: 700; }
+    .badge::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; }
+    .meta { margin-top: 20px; color: var(--muted); font-size: 13px; }
+    .report-note { max-width: 850px; margin: 12px 0 0; padding: 11px 13px; border: 1px solid #66532e; border-radius: 9px; background: #211d16; color: #e8d4a9; font-size: 12px; }
+    section { margin-top: 30px; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card, .panel { border: 1px solid var(--line); border-radius: 14px; background: rgba(17, 28, 44, .92); }
+    .card { min-height: 110px; padding: 17px; }
+    .card-label { color: var(--muted); font-size: 12px; }
+    .card-value { margin-top: 10px; font-size: 25px; font-weight: 740; letter-spacing: -.03em; }
+    .card-note { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .panel { overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 860px; text-align: left; }
+    th, td { padding: 13px 15px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); background: #0e1827; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+    td { font-size: 13px; }
+    tr:last-child td { border-bottom: 0; }
+    .good { color: var(--cyan); font-weight: 700; }
+    .bad { color: #ff9a91; font-weight: 700; }
+    .panel-pad { padding: 19px; }
+    details { border-top: 1px solid var(--line); }
+    details:first-child { border-top: 0; }
+    summary { padding: 15px 19px; cursor: pointer; font-weight: 650; }
+    details[open] summary { color: var(--cyan); }
+    .detail-content { padding: 0 19px 18px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .detail-box { padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #0d1725; }
+    .detail-box h3 { margin: 0 0 8px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .detail-box p { margin: 0; color: #d7e1ef; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .distribution-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .distribution-card { padding: 18px; }
+    .distribution-card h3 { margin: 0 0 16px; font-size: 14px; }
+    .distribution-body { display: flex; align-items: center; gap: 18px; }
+    .donut { display: grid; width: 118px; height: 118px; flex: 0 0 118px; place-items: center; border-radius: 50%; }
+    .donut-center { display: grid; width: 72px; height: 72px; place-content: center; border-radius: 50%; background: var(--panel); text-align: center; }
+    .donut-center strong { font-size: 18px; }
+    .donut-center span { color: var(--muted); font-size: 10px; }
+    .legend { display: grid; gap: 7px; color: var(--muted); font-size: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; }
+    .swatch { width: 9px; height: 9px; border-radius: 2px; }
+    .resource-list { display: grid; gap: 9px; }
+    .resource-row { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr 2fr; gap: 14px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .resource-row:last-child { border-bottom: 0; }
+    .resource-label { color: #d7e1ef; }
+    .bar-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: var(--muted); }
+    .bar-track { height: 7px; overflow: hidden; border-radius: 99px; background: #202e42; }
+    .bar-fill { height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, #41bda9, #66e0d1); }
+    .bar-fill.tokens { background: linear-gradient(90deg, #bd8df0, #e0b5ff); }
+    .scenario-table { min-width: 1250px; }
+    .scenario-table td small { display: block; max-width: 280px; margin-top: 4px; color: var(--muted); line-height: 1.4; }
+    .trace { margin: 10px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #0d1725; }
+    .trace h3 { margin: 0 0 10px; color: var(--cyan); font-size: 13px; }
+    .trace-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    pre { max-height: 320px; margin: 0; padding: 11px; overflow: auto; border-radius: 7px; background: #080e17; color: #d3def0; font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty { padding: 18px; color: var(--muted); }
+    .footer { margin-top: 35px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 800px) { .cards, .distribution-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .resource-row { grid-template-columns: 1fr; gap: 8px; } }
+    @media (max-width: 560px) { main { width: min(100% - 24px, 1180px); padding-top: 28px; } .detail-grid, .trace-grid, .distribution-grid { grid-template-columns: 1fr; } }
+    @media print { body { background: white; color: #111; } main { width: 100%; padding: 0; } .card, .panel { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">AegisSupply · Local Lab</div>
+      <h1>Synthetic agent run</h1>
+      <p class="intro">Karar karşılaştırması ve Gemini araç izi. Bu rapor sentetik veriye aittir; canlı tedarikçi veya satın alma verisi içermez.</p>
+      <div class="badge">SENTETİK VERİ · YEREL RAPOR</div>
+      <div id="run-meta" class="meta"></div>
+      <p id="report-note" class="report-note" hidden></p>
+    </header>
+
+    <section>
+      <div id="summary" class="cards"></div>
+    </section>
+
+    <section>
+      <h2>Strateji seçim dağılımı</h2>
+      <p>Grafikler Gemini’nin seçtiği sentetik teklif profillerini gösterir. Baseline eşleşmesi doğruluk iddiası değildir.</p>
+      <div id="distribution" class="distribution-grid"></div>
+    </section>
+
+    <section>
+      <h2>Senaryo başına süre ve token</h2>
+      <div id="resources" class="panel resource-list"></div>
+    </section>
+
+    <section>
+      <h2>Senaryo değerlendirmeleri</h2>
+      <div class="panel table-wrap">
+        <table class="scenario-table">
+          <thead><tr>
+            <th>Senaryo / zorluk</th><th>Talep / MOQ</th><th>Termin</th>
+            <th>Fastest</th><th>Cheapest</th><th>Balanced</th>
+            <th>Baseline eşleşmesi</th><th>Kapasite</th><th>Risk clause alıntısı</th>
+            <th>Süre</th><th>Giriş / çıkış tokenı</th>
+          </tr></thead>
+          <tbody id="scenario-results"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Baseline ve Gemini karşılaştırması · tüm öneriler</h2>
+      <div class="panel table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strateji</th><th>Baseline</th><th>Gemini</th><th>Eşleşme</th>
+              <th>Kapasite</th><th>Clause kanıtı</th><th>Maliyet</th><th>Teslim süresi</th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Öneri ayrıntıları</h2>
+      <div id="recommendation-details" class="panel"></div>
+    </section>
+
+    <section>
+      <h2>Gemini tool-call izi</h2>
+      <div id="tool-trace" class="panel panel-pad"></div>
+    </section>
+
+    <section>
+      <h2>Modelin son yanıtı</h2>
+      <div id="agent-output" class="panel panel-pad"></div>
+    </section>
+    <div class="footer">Görüntüleyici çevrimdışı çalışır. Açılması Gemini çağrısı yapmaz ve veritabanına bağlanmaz.</div>
+  </main>
+
+  <script>
+    const report = JSON.parse(__REPORT_JSON_STRING__);
+    const rows = report.rows ?? [];
+    const scenarioDetails = report.scenarioDetails ?? [];
+    const number = value => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value ?? 0);
+    const percentage = value => `${number((value ?? 0) * 100)}%`;
+    const appendText = (parent, tag, className, value) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = value ?? "";
+      parent.append(element);
+      return element;
+    };
+    const makeCard = (label, value, note) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      appendText(card, "div", "card-label", label);
+      appendText(card, "div", "card-value", value);
+      appendText(card, "div", "card-note", note);
+      return card;
+    };
+    const formatDate = value => value ? new Date(value).toLocaleString("tr-TR") : "Bilinmiyor";
+    const recommendationCount = rows.length;
+    const runState = report.status === "in_progress"
+      ? ` · Kısmi rapor (${report.scenarios}/${report.expectedScenarios ?? "?"} senaryo)`
+      : report.status === "completed" ? " · Tamamlandı" : "";
+
+    document.getElementById("run-meta").textContent =
+      `Çalıştırma: ${formatDate(report.runAt)} · Senaryo: ${report.scenarios} · Öneri: ${report.recommendations}${runState}`;
+    if (report.reportNote) {
+      const reportNote = document.getElementById("report-note");
+      reportNote.textContent = report.reportNote;
+      reportNote.hidden = false;
+    }
+
+    const summary = document.getElementById("summary");
+    summary.append(
+      makeCard("Baseline eşleşmesi", percentage(report.baselineAgreementRate), `${rows.filter(row => row.AgreedWithBaseline).length}/${recommendationCount} öneri`),
+      makeCard("Kapasite uygunluğu", percentage(report.feasibilityRate), `${rows.filter(row => row.Feasible).length}/${recommendationCount} öneri`),
+      makeCard("Geçerli clause ID", percentage(report.validSelectedSupplierClauseIdRate), `${rows.filter(row => row.EvidenceIdsValid).length}/${recommendationCount} öneri`),
+      makeCard("Material-risk clause kapsamı", report.materialRiskClauseCoverageRate == null ? "n/a" : percentage(report.materialRiskClauseCoverageRate), `${report.citedMaterialRiskClauses ?? 0}/${report.expectedMaterialRiskClauses ?? 0} clause`),
+      makeCard("Termin uyumu", report.deadlineMetRate == null ? "n/a" : percentage(report.deadlineMetRate), `${rows.filter(row => row.MeetsDeliveryDeadline === true).length}/${rows.filter(row => row.MeetsDeliveryDeadline != null).length} değerlendirme`),
+      makeCard("Ortalama gecikme", `${number(report.averageLatencyMillisecondsPerScenario / 1000)} sn`, "senaryo başına"),
+      makeCard("Tool çağrısı", number(report.averageToolCallsPerScenario), "senaryo başına"),
+      makeCard("Provider isteği", number(report.averageProviderRequestsPerScenario), "senaryo başına"),
+      makeCard("Giriş tokenı", number(report.totalInputTokens), "rapor toplamı"),
+      makeCard("Çıkış tokenı", number(report.totalOutputTokens), "rapor toplamı"));
+
+    const strategyNames = ["Fastest", "Cheapest", "Balanced"];
+    const supplierGroups = [
+      { key: "A", label: "Tedarikçi profili A", color: "#66e0d1" },
+      { key: "B", label: "Tedarikçi profili B", color: "#f3c878" },
+      { key: "C", label: "Tedarikçi profili C", color: "#bd8df0" },
+      { key: "D", label: "Tedarikçi profili D", color: "#ff9187" }
+    ];
+    const distribution = document.getElementById("distribution");
+    for (const strategy of strategyNames) {
+      const selected = rows.filter(row => row.Strategy === strategy);
+      const counts = supplierGroups.map(group => selected.filter(row => /-([A-D])$/.exec(row.AgentSupplier ?? "")?.[1] === group.key).length);
+      const totalSelected = counts.reduce((sum, count) => sum + count, 0);
+      let offset = 0;
+      const stops = counts.map((count, index) => {
+        const start = offset;
+        offset += totalSelected ? count / totalSelected * 100 : 0;
+        return `${supplierGroups[index].color} ${start}% ${offset}%`;
+      });
+      const card = document.createElement("article");
+      card.className = "card distribution-card";
+      appendText(card, "h3", "", strategy);
+      const body = document.createElement("div");
+      body.className = "distribution-body";
+      const donut = document.createElement("div");
+      donut.className = "donut";
+      donut.style.background = totalSelected ? `conic-gradient(${stops.join(", ")})` : "#26354a";
+      const center = document.createElement("div");
+      center.className = "donut-center";
+      appendText(center, "strong", "", String(totalSelected));
+      appendText(center, "span", "", "öneri");
+      donut.append(center);
+      const legend = document.createElement("div");
+      legend.className = "legend";
+      supplierGroups.forEach((group, index) => {
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = group.color;
+        appendText(item, "span", "", `${group.label}: ${counts[index]} (${percentage(totalSelected ? counts[index] / totalSelected : 0)})`);
+        item.prepend(swatch);
+        legend.append(item);
+      });
+      body.append(donut, legend);
+      card.append(body);
+      distribution.append(card);
+    }
+
+    const scenarioRows = [...new Set(rows.map(row => row.Scenario))].sort((a, b) => a - b);
+    const scenarioMap = new Map(scenarioDetails.map(detail => [detail.Scenario, detail]));
+    const summariesByScenario = scenarioRows.map(scenario => {
+      const matching = rows.filter(row => row.Scenario === scenario);
+      const first = matching[0] ?? {};
+      return {
+        scenario,
+        detail: scenarioMap.get(scenario) ?? {},
+        rows: matching,
+        latency: first.ElapsedMilliseconds ?? null,
+        input: first.InputTokens ?? null,
+        output: first.OutputTokens ?? null
+      };
+    });
+    const maxLatency = Math.max(1, ...summariesByScenario.map(item => item.latency ?? 0));
+    const maxTokens = Math.max(1, ...summariesByScenario.map(item => (item.input ?? 0) + (item.output ?? 0)));
+    const resources = document.getElementById("resources");
+    if (summariesByScenario.length === 0) {
+      appendText(resources, "p", "empty", "Bu raporda senaryo bazlı süre veya token ölçümü yok.");
+    } else {
+      for (const item of summariesByScenario) {
+        const resource = document.createElement("div");
+        resource.className = "resource-row";
+        const label = item.detail.ChallengeCategory
+          ? `Senaryo ${String(item.scenario).padStart(2, "0")} · ${item.detail.ChallengeCategory}`
+          : `Senaryo ${String(item.scenario).padStart(2, "0")}`;
+        appendText(resource, "div", "resource-label", label);
+        const latency = document.createElement("div");
+        const latencyLabel = document.createElement("div");
+        latencyLabel.className = "bar-label";
+        appendText(latencyLabel, "span", "", "Gecikme");
+        appendText(latencyLabel, "strong", "", item.latency == null ? "n/a" : `${number(item.latency / 1000)} sn`);
+        const latencyTrack = document.createElement("div");
+        latencyTrack.className = "bar-track";
+        const latencyFill = document.createElement("div");
+        latencyFill.className = "bar-fill";
+        latencyFill.style.width = `${Math.max(1, (item.latency ?? 0) / maxLatency * 100)}%`;
+        latencyTrack.append(latencyFill);
+        latency.append(latencyLabel, latencyTrack);
+        const tokens = document.createElement("div");
+        const tokenTotal = item.input == null || item.output == null ? null : item.input + item.output;
+        const tokenLabel = document.createElement("div");
+        tokenLabel.className = "bar-label";
+        appendText(tokenLabel, "span", "", "Input / output");
+        appendText(tokenLabel, "strong", "", tokenTotal == null ? "n/a" : `${number(item.input)} / ${number(item.output)}`);
+        const tokenTrack = document.createElement("div");
+        tokenTrack.className = "bar-track";
+        const tokenFill = document.createElement("div");
+        tokenFill.className = "bar-fill tokens";
+        tokenFill.style.width = `${Math.max(1, (tokenTotal ?? 0) / maxTokens * 100)}%`;
+        tokenTrack.append(tokenFill);
+        tokens.append(tokenLabel, tokenTrack);
+        resource.append(latency, tokens);
+        resources.append(resource);
+      }
+    }
+
+    const scenarioTable = document.getElementById("scenario-results");
+    for (const item of summariesByScenario) {
+      const tr = document.createElement("tr");
+      const detail = item.detail;
+      const byStrategy = strategy => item.rows.find(row => row.Strategy === strategy);
+      const supplierName = strategy => byStrategy(strategy)?.AgentSupplier ?? "—";
+      const agreed = item.rows.filter(row => row.AgreedWithBaseline).length;
+      const feasible = item.rows.filter(row => row.Feasible).length;
+      const citedRisk = item.rows.reduce((sum, row) => sum + (row.CitedMaterialRiskClauses ?? 0), 0);
+      const expectedRisk = item.rows.reduce((sum, row) => sum + (row.ExpectedMaterialRiskClauses ?? 0), 0);
+      const deadlineRows = item.rows.filter(row => row.MeetsDeliveryDeadline != null);
+      const values = [
+        `${String(item.scenario).padStart(2, "0")} · ${detail.ChallengeCategory ?? "Challenge non disponibile"}`,
+        `${detail.RequiredQuantity == null ? "n/a" : number(detail.RequiredQuantity)} · MOQ ${detail.MinimumOrderQuantity == null ? "n/a" : number(detail.MinimumOrderQuantity)}`,
+        detail.DeliveryDeadlineDays == null ? "Nessuna scadenza" : `${number(detail.DeliveryDeadlineDays)} giorni`,
+        supplierName("Fastest"),
+        supplierName("Cheapest"),
+        supplierName("Balanced"),
+        `${agreed}/${item.rows.length}`,
+        `${feasible}/${item.rows.length}`,
+        expectedRisk ? `${citedRisk}/${expectedRisk}` : "N/A",
+        item.latency == null ? "n/a" : `${number(item.latency / 1000)} sn`,
+        item.input == null || item.output == null ? "n/a" : `${number(item.input)} / ${number(item.output)}`
+      ];
+      values.forEach((value, index) => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        if (index === 0 && detail.ChallengeDescription) appendText(td, "small", "", detail.ChallengeDescription);
+        if (index === 2 && deadlineRows.length) appendText(td, "small", "", `${deadlineRows.filter(row => row.MeetsDeliveryDeadline).length}/${deadlineRows.length} öneri termin içinde`);
+        if (index === 8 && expectedRisk) appendText(td, "small", "", "Seçilen tedarikçide beklenen material-risk clause’ları");
+        tr.append(td);
+      });
+      scenarioTable.append(tr);
+    }
+    if (summariesByScenario.length === 0) appendText(scenarioTable, "tr", "empty", "Bu raporda senaryo satırı bulunmuyor.");
+
+    const tableBody = document.getElementById("results");
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      const values = [
+        row.Strategy,
+        row.BaselineSupplier,
+        row.AgentSupplier,
+        row.AgreedWithBaseline ? "Evet" : "Hayır",
+        row.Feasible ? "Uygun" : "Yetersiz",
+        row.EvidenceIdsValid ? "Geçerli" : "Geçersiz",
+        `${number(row.BaselineCost)} → ${number(row.AgentCost)}`,
+        `${number(row.BaselineLeadTimeHours)} → ${number(row.AgentLeadTimeHours)} saat`
+      ];
+      values.forEach((value, index) => {
+        const td = document.createElement("td");
+        td.textContent = value ?? "—";
+        if (index === 3 || index === 4 || index === 5) td.className = value === "Hayır" || value === "Yetersiz" || value === "Geçersiz" ? "bad" : "good";
+        tr.append(td);
+      });
+      tableBody.append(tr);
+    }
+    if (rows.length === 0) appendText(tableBody, "tr", "empty", "Bu raporda öneri satırı bulunmuyor.");
+
+    const recommendationDetails = document.getElementById("recommendation-details");
+    for (const row of rows) {
+      const details = document.createElement("details");
+      const supplier = row.AgentSupplier ?? "Tedarikçi yok";
+      appendText(details, "summary", "", `${row.Strategy} · ${supplier}`);
+      const content = document.createElement("div");
+      content.className = "detail-content detail-grid";
+      const addBox = (label, value) => {
+        const box = document.createElement("article");
+        box.className = "detail-box";
+        appendText(box, "h3", "", label);
+        appendText(box, "p", "", value || "Bu raporda bulunmuyor.");
+        content.append(box);
+      };
+      addBox("Gerekçe", row.Reasoning);
+      addBox("Risk notları", row.RiskNotes);
+      addBox("Clause ID’leri", row.EvidenceClauseIds);
+      addBox("Maliyet ve teslimat", `Maliyet: ${number(row.AgentCost)} sentetik birim · Süre: ${number(row.AgentLeadTimeHours)} saat`);
+      details.append(content);
+      recommendationDetails.append(details);
+    }
+
+    const tracePanel = document.getElementById("tool-trace");
+    const traces = scenarioDetails.flatMap(detail =>
+      (detail.ToolTrace ?? []).map(call => ({ scenario: detail.Scenario, call })));
+    if (traces.length === 0) {
+      appendText(tracePanel, "p", "empty", "Bu raporda tool-call argümanları ve sonuçları kaydedilmemiş.");
+    } else {
+      for (const { scenario, call } of traces) {
+        const item = document.createElement("article");
+        item.className = "trace";
+        appendText(item, "h3", "", `Senaryo ${String(scenario).padStart(2, "0")} · #${call.Sequence} ${call.ToolName}`);
+        const grid = document.createElement("div");
+        grid.className = "trace-grid";
+        const argsBox = document.createElement("div");
+        const resultBox = document.createElement("div");
+        appendText(argsBox, "h3", "", "Argümanlar");
+        appendText(argsBox, "pre", "", JSON.stringify(call.Arguments, null, 2));
+        appendText(resultBox, "h3", "", "Araç sonucu");
+        appendText(resultBox, "pre", "", JSON.stringify(call.Result, null, 2));
+        grid.append(argsBox, resultBox);
+        item.append(grid);
+        tracePanel.append(item);
+      }
+    }
+
+    const outputPanel = document.getElementById("agent-output");
+    const outputs = scenarioDetails.map(detail => detail.AgentOutput).filter(Boolean);
+    if (outputs.length === 0) {
+      appendText(outputPanel, "p", "empty", "Bu raporda modelin ham son yanıtı kaydedilmemiş.");
+    } else {
+      for (const [index, output] of outputs.entries()) {
+        appendText(outputPanel, "h3", "", `Senaryo ${String(scenarioDetails[index].Scenario).padStart(2, "0")}`);
+        appendText(outputPanel, "pre", "", output);
+      }
+    }
+  </script>
+</body>
+</html>

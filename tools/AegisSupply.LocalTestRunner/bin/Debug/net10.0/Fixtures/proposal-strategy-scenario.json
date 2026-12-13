@@ -1,0 +1,53 @@
+{
+  "criticalStockLevel": 20,
+  "remainingQuantity": 10,
+  "minimumOrderQuantity": 10,
+  "requiredQuantity": 10,
+  "offers": [
+    {
+      "supplierId": "00000000-0000-0000-0000-000000002101",
+      "name": "Synthetic Rapid Supplier",
+      "availableQuantity": 20,
+      "unitPrice": 12.00,
+      "transportCost": 10.00,
+      "surchargeRate": 0.06,
+      "leadTimeDays": 2,
+      "reliabilityScore": 0.75
+    },
+    {
+      "supplierId": "00000000-0000-0000-0000-000000002102",
+      "name": "Synthetic Budget Supplier",
+      "availableQuantity": 25,
+      "unitPrice": 8.00,
+      "transportCost": 5.00,
+      "surchargeRate": 0.00,
+      "leadTimeDays": 5,
+      "reliabilityScore": 0.90
+    },
+    {
+      "supplierId": "00000000-0000-0000-0000-000000002103",
+      "name": "Synthetic Balanced Supplier",
+      "availableQuantity": 15,
+      "unitPrice": 9.50,
+      "transportCost": 5.00,
+      "surchargeRate": 0.00,
+      "leadTimeDays": 3,
+      "reliabilityScore": 0.95
+    },
+    {
+      "supplierId": "00000000-0000-0000-0000-000000002104",
+      "name": "Synthetic Insufficient-Capacity Supplier",
+      "availableQuantity": 9,
+      "unitPrice": 1.00,
+      "transportCost": 0.00,
+      "surchargeRate": 0.00,
+      "leadTimeDays": 1,
+      "reliabilityScore": 1.00
+    }
+  ],
+  "expectedStrategySuppliers": {
+    "fastest": "Synthetic Rapid Supplier",
+    "cheapest": "Synthetic Budget Supplier",
+    "balanced": "Synthetic Balanced Supplier"
+  }
+}

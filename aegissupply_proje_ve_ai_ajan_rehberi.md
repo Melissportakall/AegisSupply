@@ -59,7 +59,7 @@ Bu proje **Apple Silicon (M2, 16 GB RAM, kısıtlı SSD alanı)** üzerinde ve *
 * **Backend & Runtime:** `.NET 10` (C#), ASP.NET Core Web API, `BackgroundService` (Worker)
 * **Mimari & Desenler:** Clean Architecture, Domain-Driven Design (DDD), CQRS (`MediatR`), Outbox Pattern, Optimistic Concurrency, Cache-Aside Pattern
 * **Veritabanı & Mekansal/Vektör Analiz:** `PostgreSQL 17` + `PostGIS` (Coğrafi mesafe/rota analizi) + `pgvector` (Sözleşme maddeleri için semantik vektör araması)
-  * *Altyapı Notu:* Mevcut **Docker Desktop** üzerinde hem PostGIS hem pgvector eklentilerini ve Apple Silicon (`arm64`) desteğini sağlayan tek bir PostgreSQL 17 imajı (`ruxwez/postgres:17-v1`) kullanılacaktır. Başlangıçta belirtilen `imresamu/postgis-pgvector` imajı Docker Hub'dan erişilebilir olmadığından bu doğrulanmış alternatif seçilmiştir.
+  * *Altyapı Notu:* Mevcut **Docker Desktop** üzerinde hem PostGIS hem pgvector eklentilerini ve Apple Silicon (`arm64`) desteğini sağlayan PostgreSQL 17 imajı kullanılmaktadır. `docker-compose.yml`, `ruxwez/postgres` imajını değişmez OCI manifest-list digest'ine sabitler; Docker Hub'da bu digest için `amd64` ve `arm64` manifestleri yayımlanmıştır. İmaj kaynağı [ruxwez/postgres](https://github.com/ruxwez/postgres) projesidir. Digest sabitleme etikete sonradan farklı içerik atanmasını engeller, ancak üçüncü taraf imajın kodunu bağımsız olarak denetlemiş olduğumuz anlamına gelmez. Başlangıçta belirtilen `imresamu/postgis-pgvector` imajı Docker Hub'dan erişilebilir olmadığından bu alternatif seçilmiştir.
 * **ORM & Veri Erişimi:** Entity Framework Core (`NetTopologySuite`, `Pgvector.EntityFrameworkCore`, `SaveChangesInterceptor`)
 * **Mesajlaşma & Önbellekleme:** `RabbitMQ` (Asenkron olay akışı), `Redis` / `Valkey` (Distributed Lock ve sık sorgulanan stok önbelleği)
 * **AI Orkestrasyonu & LLM (Sıfır Disk / Sıfır Maliyet):**
@@ -96,12 +96,12 @@ AegisSupply/
 
 ### Yerel geliştirme ortamını başlatma
 
-Makinede `.NET 10 SDK` kurulu olmalıdır. Depodaki `global.json`, kurulu en güncel .NET 10 SDK özellik bandını seçer. `.env.example` dosyasını `.env` olarak kopyalayın, yer tutucu parolaları yerel değerlerle değiştirin ve altyapıyı başlatın. `5433` portu doluysa `.env` içindeki `POSTGRES_PORT` değerini boş bir porta (ör. `5436`) alın ve aşağıdaki bağlantı dizesindeki portu da eşleştirin:
+Makinede `.NET 10 SDK` kurulu olmalıdır. Depodaki `global.json`, kurulu en güncel .NET 10 SDK özellik bandını seçer. `.env.example` dosyasını `.env` olarak kopyalayın, yer tutucu parolaları yerel değerlerle değiştirin ve altyapıyı başlatın. PostgreSQL, RabbitMQ ve Redis host portları yalnızca `127.0.0.1` üzerinden yayımlanır; bu nedenle aynı makinede çalışan API/Worker erişebilir, ağdaki diğer makineler bu portlara erişemez. `5433` portu doluysa `.env` içindeki `POSTGRES_PORT` değerini boş bir porta (bu makinede `5436`) alın ve aşağıdaki bağlantı dizesindeki portu da eşleştirin:
 
 ```bash
 cp .env.example .env
 docker compose up -d
-dotnet user-secrets set --project src/AegisSupply.Api "ConnectionStrings:AegisSupply" "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet user-secrets set --project src/AegisSupply.Api "ConnectionStrings:AegisSupply" "Host=localhost;Port=5436;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
 dotnet user-secrets set --project src/AegisSupply.Api "Gemini:ApiKey" "YOUR_GEMINI_API_KEY"
 dotnet run --project src/AegisSupply.Api
 ```
@@ -109,7 +109,7 @@ dotnet run --project src/AegisSupply.Api
 API, Development ortamında veritabanı şemasını oluşturur ve başlangıç verilerini (8 depo, 50 ürün, 12 tedarikçi ve depo/ürün stokları) ekler. OpenAPI belgesi `http://localhost:5018/openapi/v1.json` adresinde sunulur. Worker için veritabanı ve RabbitMQ ayarlarını `dotnet user-secrets` ile ekleyip Worker'ı ayrı terminalde çalıştırın:
 
 ```bash
-dotnet user-secrets set --project src/AegisSupply.Worker "ConnectionStrings:AegisSupply" "Host=localhost;Port=5433;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet user-secrets set --project src/AegisSupply.Worker "ConnectionStrings:AegisSupply" "Host=localhost;Port=5436;Database=aegissupply;Username=aegissupply;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
 dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:HostName" "localhost"
 dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:Port" "5672"
 dotnet user-secrets set --project src/AegisSupply.Worker "RabbitMQ:UserName" "YOUR_LOCAL_RABBITMQ_USER"
@@ -118,7 +118,29 @@ dotnet user-secrets set --project src/AegisSupply.Worker "Gemini:ApiKey" "YOUR_G
 dotnet run --project src/AegisSupply.Worker
 ```
 
-API ve Worker farklı `UserSecretsId` kullandığından Gemini anahtarını her iki projeye de ekleyin. Worker, anahtar yapılandırılmadan başlatılmaz; Gemini HTTP istekleri Retry, Circuit Breaker ve timeout içeren `Microsoft.Extensions.Http.Resilience` hattından geçer. Sözleşme ingestion yalnızca `.txt` ve metin içeren `.pdf` dosyalarını kabul eder; dosya boyutu 15 MB, çıkarılan metin 1.000.000 karakterle sınırlıdır.
+API ve Worker farklı `UserSecretsId` kullandığından Gemini anahtarını her iki projeye de ekleyin. Worker, anahtar yapılandırılmadan başlatılmaz. Gemini HTTP hattı Circuit Breaker ve timeout kullanır; Gemini'nin POST istekleri otomatik yeniden denenmez, böylece zaman aşımında yinelenen ücretli/kotalı çağrı riski azaltılır. Model `CONTINUATION` yanıtı verirse SDK en fazla bir ek chat isteğiyle devam eder; bu retry değildir ve ek kota kullanabilir. Proposal chat isteklerinde Gemini 3.8 Flash `thinkingLevel=LOW` kullanılır: `maxOutputTokens` düşünme tokenlarını da kapsadığından varsayılan orta düşünme seviyesi JSON yanıtını kesebildi. Bu ayar latency/token tüketimini azaltmayı hedefler; öneri kalitesi sentetik ve gerçekçi verilerle ayrıca değerlendirilmelidir. Sözleşme ingestion yalnızca `.txt` ve metin içeren `.pdf` dosyalarını kabul eder; dosya boyutu 15 MB, çıkarılan metin 1.000.000 karakterle sınırlıdır.
+
+#### Faz 3 yerel sözleşme ve RAG testi
+
+Kimlik doğrulaması olmayan API'ye herkese açık sözleşme yükleme endpoint'i eklemeyin. Yerel deneme için ayrı test aracını kullanın. Araç, Worker'ın User Secrets ayarlarını paylaşır ve yalnızca depoda bulunan kurmaca test sözleşmesini içe aktarır:
+
+```bash
+dotnet run --project tools/AegisSupply.LocalTestRunner -- list-suppliers
+dotnet run --project tools/AegisSupply.LocalTestRunner -- ingest-sample SUPPLIER_ID
+dotnet run --project tools/AegisSupply.LocalTestRunner -- search SUPPLIER_ID "emergency delivery surcharge"
+dotnet run --project tools/AegisSupply.LocalTestRunner -- generate-sample-proposal --confirm-gemini
+dotnet run --project tools/AegisSupply.LocalTestRunner -- generate-sample-proposal --confirm-gemini --capture
+dotnet run --project tools/AegisSupply.LocalTestRunner -- diagnose-proposal-output --confirm-gemini
+dotnet run --project tools/AegisSupply.LocalTestRunner -- diagnose-proposal-chat --confirm-gemini CAPTURE_FILE
+```
+
+`SUPPLIER_ID` yerine listelenen ve mevcut sözleşme chunk sayısı sıfır olan bir tedarikçinin GUID'ini kullanın. İçe aktarma ve arama Gemini embedding API çağrıları yapar; `.env` veya özel sözleşme içeriğini sohbete/depoya eklemeyin. Canlı proposal testi ayrı ve kontrollü bir adım olarak yapılmalıdır.
+
+Örnek proposal komutu `--confirm-gemini` olmadan çalışmaz. Komut sabit bir sentetik kesinti kaydı kullanır; stok veya sipariş miktarını değiştirmez. Tamamlanmış üç proposal varsa tekrar çağrı yapmaz.
+
+`generate-sample-proposal` komutuna isteğe bağlı `--capture` eklenirse embedding isteği/vektör boyutları, clause retrieval sonucu, chat prompt'u/JSON şeması, HTTP istek gövdesi ve yanıtı, SDK yanıtı ve token metadatası `.local-diagnostics/` altındaki yerel JSON dosyasına kaydedilir. API anahtarı içerebilecek HTTP header'ları ve URL query değerleri kaydedilmez. Dosya sözleşme ve tedarikçi metni içerebilir; depoya eklemeyin veya paylaşmayın. Tam capture modu embedding ve chat için canlı Gemini çağrıları yapar.
+
+`diagnose-proposal-output` komutu da açık onay gerektirir; tek bir kısa sentetik chat isteği gönderir, yanıt metnini yerel terminalde gösterir ve veritabanını değiştirmez. `diagnose-proposal-chat`, önceki capture dosyasındaki aynı tam chat isteğini embedding ve veritabanı aramasını tekrarlamadan gönderir; tek bir chat isteği yapar ve yeni capture kaydına ham HTTP/SDK sonuçlarını yazar. Bu komutlar normal proposal üretiminin yerine geçmez.
 
 Sözleşme metinleri embedding ve öneri üretimi için Google Gemini API'ye gönderilir. Gerçek sözleşmeleri yüklemeden önce kuruluşunuzun veri paylaşım politikalarını ve Google AI Studio koşullarını doğrulayın.
 

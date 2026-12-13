@@ -1,6 +1,7 @@
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/.msCoverageSourceRootsMapping_AegisSupply.Domain.Tests
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/CoverletSourceRootsMapping_AegisSupply.Domain.Tests
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/xunit.abstractions.dll
+/Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/Fixtures/proposal-strategy-scenario.json
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/xunit.runner.visualstudio.testadapter.dll
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/AegisSupply.Domain.Tests.deps.json
 /Users/melisportakal/Desktop/aegissupply/tests/AegisSupply.Domain.Tests/bin/Debug/net10.0/AegisSupply.Domain.Tests.runtimeconfig.json

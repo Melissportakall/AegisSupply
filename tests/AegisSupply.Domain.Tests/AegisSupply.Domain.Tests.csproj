@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\AegisSupply.Domain\AegisSupply.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Fixtures\proposal-strategy-scenario.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

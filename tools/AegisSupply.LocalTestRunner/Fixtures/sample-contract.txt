@@ -1,0 +1,9 @@
+FICTIONAL LOCAL TEST CONTRACT
+This synthetic document is only for local software testing and is not a real agreement.
+
+Emergency replenishment: The supplier acknowledges an emergency order within four business hours.
+Expedited delivery: Standard delivery takes five business days. An expedited shipment can arrive within two business days when capacity is available.
+Expedited surcharge: The supplier may charge a fixed 6 percent surcharge for an expedited shipment. No other surcharge is stated in this test document.
+Minimum order quantity: Emergency replenishment has a minimum quantity of 10 units per product.
+Late delivery: If an agreed delivery date is missed, the supplier must notify the buyer within one business day and provide a revised delivery estimate.
+Availability: All delivery estimates are subject to confirmed inventory and carrier availability.

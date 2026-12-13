@@ -11,6 +11,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 
 namespace AegisSupply.Infrastructure;
@@ -26,6 +27,17 @@ public static class DependencyInjection
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
+        var geminiAttemptTimeoutSeconds =
+            configuration.GetValue<int?>("Gemini:Http:AttemptTimeoutSeconds") ?? 60;
+        var geminiTotalRequestTimeoutSeconds =
+            configuration.GetValue<int?>("Gemini:Http:TotalRequestTimeoutSeconds") ?? 75;
+        if (geminiAttemptTimeoutSeconds <= 0 ||
+            geminiTotalRequestTimeoutSeconds < geminiAttemptTimeoutSeconds)
+        {
+            throw new InvalidOperationException(
+                "Gemini HTTP timeouts must be positive, and total request timeout must be at least the attempt timeout.");
+        }
+
         services.AddSingleton<OutboxAuditSaveChangesInterceptor>();
         services.AddDbContextPool<AegisSupplyDbContext>((serviceProvider, options) =>
             options.UseNpgsql(
@@ -34,7 +46,14 @@ public static class DependencyInjection
                 .AddInterceptors(serviceProvider.GetRequiredService<OutboxAuditSaveChangesInterceptor>()));
         services.AddHttpClient(GeminiHttpClientName, client =>
             client.Timeout = Timeout.InfiniteTimeSpan)
-            .AddStandardResilienceHandler();
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.DisableForUnsafeHttpMethods();
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(geminiAttemptTimeoutSeconds);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(geminiTotalRequestTimeoutSeconds);
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(
+                    Math.Max(TimeSpan.FromMinutes(2).TotalSeconds, geminiAttemptTimeoutSeconds * 2d));
+            });
         services.AddSingleton<IChatClient>(serviceProvider =>
         {
             var apiKey = configuration["Gemini:ApiKey"];
@@ -46,9 +65,13 @@ public static class DependencyInjection
                 .CreateClient(GeminiHttpClientName);
             var model = new GenerativeModel(
                 apiKey,
-                GoogleAIModels.Gemini38Flash,
+                "gemini-3.5-flash-lite",
                 httpClient: httpClient,
                 logger: serviceProvider.GetRequiredService<ILogger<GeminiChatClient>>());
+            model.EnableAutomaticContinuation = true;
+            model.MaxContinuations = 1;
+            model.FunctionCallingBehaviour.AutoCallFunction = false;
+            model.FunctionCallingBehaviour.AutoReplyFunction = false;
             return new GeminiChatClient(model, httpClient);
         });
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(serviceProvider =>
